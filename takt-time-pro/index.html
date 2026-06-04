@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Herramienta profesional Lean para gestión de procesos y cálculo de Takt Time. Optimiza el equilibrio de líneas y flujo continuo.">
+  <meta name="author" content="Takt Time Pro">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta property="og:title" content="Takt Time Pro — Gestor de Procesos Lean">
+  <meta property="og:description" content="Optimización Lean para el equilibrio de líneas y flujo continuo.">
+  <meta property="og:type" content="website">
+  <title>Takt Time Pro — Gestor de Procesos Lean</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+  <!-- ===== Toast Container ===== -->
+  <div id="toast-container" aria-live="polite" aria-atomic="false" role="status"></div>
+
+  <!-- ===== App Wrapper ===== -->
+  <div class="max-w-6xl mx-auto px-4 py-6 md:py-10" id="captureArea">
+
+    <!-- ===== HEADER ===== -->
+    <header class="app-card mb-6" role="banner">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-3 mb-1">
+            <div class="app-logo" aria-hidden="true">
+              <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="36" height="36" rx="8" fill="#1e40af"/>
+                <circle cx="18" cy="18" r="10" stroke="white" stroke-width="2"/>
+                <line x1="18" y1="8" x2="18" y2="18" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="18" y1="18" x2="24" y2="22" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="18" cy="18" r="1.5" fill="white"/>
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-2xl md:text-3xl font-extrabold text-blue-900 tracking-tight leading-none">Takt Time Pro</h1>
+              <p class="text-slate-500 text-xs mt-0.5">Gestor de Procesos &amp; Metodología Lean</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2 flex-wrap no-print" id="header-actions">
+          <button id="btn-save" class="btn btn-ghost btn-sm" title="Guardar proceso (Ctrl+S)" aria-label="Guardar proceso en el navegador">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+            Guardar
+          </button>
+          <button id="btn-load" class="btn btn-ghost btn-sm" title="Cargar último guardado" aria-label="Cargar proceso guardado">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Cargar
+          </button>
+          <button id="btn-reset" class="btn btn-danger-ghost btn-sm" title="Nuevo proceso (borrar todo)" aria-label="Resetear y comenzar nuevo proceso">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            Nuevo
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== CONFIG PANEL ===== -->
+    <section class="app-card mb-6" aria-labelledby="config-heading">
+      <h2 id="config-heading" class="section-label">Configuración del proceso</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-3">
+        <div>
+          <label for="nombreProceso" class="field-label">Nombre del proceso</label>
+          <input type="text" id="nombreProceso" class="field-input" placeholder="Ej: Línea de ensamblaje A...">
+        </div>
+        <div>
+          <label for="tDisp" class="field-label">Tiempo disponible (min)</label>
+          <input type="number" id="tDisp" value="480" min="1" step="1" class="field-input" aria-describedby="tDisp-help">
+          <p id="tDisp-help" class="field-hint">Tiempo real de producción por jornada</p>
+        </div>
+        <div>
+          <label for="demanda" class="field-label">Demanda diaria (unidades)</label>
+          <input type="number" id="demanda" value="20" min="1" step="1" class="field-input" aria-describedby="demanda-help">
+          <p id="demanda-help" class="field-hint">Unidades requeridas por el cliente al día</p>
+        </div>
+      </div>
+
+      <!-- KPI Dashboard -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5" id="kpi-bar" role="region" aria-label="Indicadores clave del proceso">
+        <div class="kpi-card">
+          <p class="kpi-label">Takt Time</p>
+          <p class="kpi-value kpi-blue" id="kpi-takt">24.0 min</p>
+          <button class="kpi-link" id="btn-takt-info" aria-label="Ver explicación del Takt Time">¿Qué es?</button>
+        </div>
+        <div class="kpi-card">
+          <p class="kpi-label">Total de fases</p>
+          <p class="kpi-value kpi-indigo" id="kpi-fases">0</p>
+        </div>
+        <div class="kpi-card">
+          <p class="kpi-label">Cuellos de botella</p>
+          <p class="kpi-value kpi-red" id="kpi-bottlenecks">—</p>
+        </div>
+        <div class="kpi-card">
+          <p class="kpi-label">Eficiencia estimada</p>
+          <p class="kpi-value kpi-green" id="kpi-efficiency">—</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PHASES SECTION ===== -->
+    <section aria-labelledby="fases-heading">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="fases-heading" class="text-lg font-bold text-slate-700">Desglose del ciclo</h2>
+        <span class="text-xs font-semibold text-slate-400 bg-slate-100 px-2 py-1 rounded-full" id="fases-count-badge" aria-live="polite">0 fases</span>
+      </div>
+
+      <!-- Phases rendered dynamically by JS -->
+      <div id="fases-list"></div>
+
+      <!-- Empty state -->
+      <div id="fases-empty" class="empty-state" role="region" aria-label="Sin fases">
+        <div class="empty-icon" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="28" rx="3" stroke="#cbd5e1" stroke-width="2"/><line x1="14" y1="18" x2="34" y2="18" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/><line x1="14" y1="24" x2="28" y2="24" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/><line x1="14" y1="30" x2="22" y2="30" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <p class="empty-title">Sin fases configuradas</p>
+        <p class="empty-desc">Comienza añadiendo la primera fase de tu proceso productivo.</p>
+        <button id="btn-add-first" class="btn btn-primary mt-4">+ Añadir primera fase</button>
+      </div>
+    </section>
+
+    <!-- ===== STICKY ACTION BAR ===== -->
+    <div class="action-bar no-print" id="action-bar" role="toolbar" aria-label="Acciones del proceso">
+      <div class="flex flex-wrap gap-2 items-center justify-between">
+        <div class="flex gap-2 flex-wrap">
+          <button id="btn-add-fase" class="btn btn-primary">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            Añadir fase
+          </button>
+          <button id="btn-validate" class="btn btn-indigo">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Validar proceso
+          </button>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button id="btn-export-csv" class="btn btn-ghost btn-sm" title="Exportar datos como CSV">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            CSV
+          </button>
+          <button id="btn-print" class="btn btn-ghost btn-sm" title="Imprimir informe">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Imprimir
+          </button>
+          <button id="btn-export-word" class="btn btn-emerald">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Exportar Word
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="text-center text-xs text-slate-400 mt-8 pb-4 no-print" role="contentinfo">
+      <p>Takt Time Pro <span id="app-version">v1.0.0</span> · Lean Manufacturing · Los datos se guardan localmente en tu navegador</p>
+      <p class="mt-1 text-slate-300">Atajos: <kbd class="kbd">Ctrl+S</kbd> Guardar · <kbd class="kbd">Ctrl+Enter</kbd> Validar · <kbd class="kbd">Ctrl+P</kbd> Imprimir</p>
+    </footer>
+
+  </div><!-- /captureArea -->
+
+
+  <!-- ===========================
+       MODAL: Takt Time Info
+  ============================ -->
+  <div id="taktModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="takt-modal-title">
+    <div class="modal-box" style="max-width:640px">
+      <div class="modal-header">
+        <h2 id="takt-modal-title" class="text-xl font-bold text-blue-900">¿Qué es el Takt Time?</h2>
+        <button class="modal-close" id="btn-close-takt-modal" aria-label="Cerrar">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Live KPIs from current input -->
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-5">
+          <p class="text-xs font-bold text-blue-700 uppercase tracking-wide mb-3">Tu proceso actual</p>
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="bg-white rounded-lg p-3 shadow-sm">
+              <p class="text-xs font-bold text-slate-400 uppercase tracking-wide">Tiempo disp.</p>
+              <p id="mDisp" class="font-black text-blue-900 text-lg leading-none mt-1">—</p>
+            </div>
+            <div class="bg-white rounded-lg p-3 shadow-sm">
+              <p class="text-xs font-bold text-slate-400 uppercase tracking-wide">Demanda</p>
+              <p id="mDemanda" class="font-black text-blue-900 text-lg leading-none mt-1">—</p>
+            </div>
+            <div class="bg-white rounded-lg p-3 shadow-sm">
+              <p class="text-xs font-bold text-slate-400 uppercase tracking-wide">Takt Time</p>
+              <p id="mResult" class="font-black text-indigo-700 text-lg leading-none mt-1">—</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-slate-700 text-sm leading-relaxed mb-4">
+          El <strong>Takt Time</strong> es el "latido" de tu proceso de producción: el ritmo exacto al que debes producir para cumplir con la demanda de tus clientes, sin generar excesos ni faltantes.
+        </p>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 font-mono text-center font-bold text-indigo-900 text-sm mb-5">
+          Takt Time = Tiempo disponible total ÷ Demanda del cliente
+        </div>
+
+        <h4 class="font-bold text-blue-900 text-sm uppercase tracking-wide mb-3">Paso a paso para calcularlo</h4>
+        <ol class="space-y-3 text-sm text-slate-700 mb-5">
+          <li class="flex gap-3">
+            <span class="step-number">1</span>
+            <div>
+              <strong>Define el Tiempo Disponible:</strong> Tiempo real de trabajo por jornada, excluyendo descansos, reuniones y mantenimiento.
+              <br><em class="text-slate-400">Ej: 480 min − 30 descanso − 15 limpieza = 435 min reales.</em>
+            </div>
+          </li>
+          <li class="flex gap-3">
+            <span class="step-number">2</span>
+            <div>
+              <strong>Define la Demanda:</strong> Unidades o servicios que deben entregarse en esa jornada.
+              <br><em class="text-slate-400">Ej: 145 productos por día.</em>
+            </div>
+          </li>
+          <li class="flex gap-3">
+            <span class="step-number">3</span>
+            <div>
+              <strong>Aplica la fórmula:</strong>
+              <code class="inline-code">435 ÷ 145 = <strong>3 min/producto</strong></code>
+            </div>
+          </li>
+        </ol>
+
+        <h4 class="font-bold text-blue-900 text-sm uppercase tracking-wide mb-3">¿Qué significa el resultado?</h4>
+        <div class="space-y-2">
+          <div class="interpretation-row interpretation-green">
+            <span class="interp-icon">✓</span>
+            <div><strong>Ciclo ≈ Takt:</strong> Proceso equilibrado. Cumples la demanda sin desperdicios.</div>
+          </div>
+          <div class="interpretation-row interpretation-red">
+            <span class="interp-icon">▲</span>
+            <div><strong>Ciclo &gt; Takt:</strong> Cuello de botella. Generarás retrasos y pedidos incumplidos.</div>
+          </div>
+          <div class="interpretation-row interpretation-amber">
+            <span class="interp-icon">▼</span>
+            <div><strong>Ciclo &lt; Takt:</strong> Capacidad ociosa. Oportunidad para redistribuir trabajo.</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-confirm-takt-modal" class="btn btn-primary" style="width:100%">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ===========================
+       MODAL: Confirm Reset
+  ============================ -->
+  <div id="resetModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-box" style="max-width:400px">
+      <div class="modal-header">
+        <h2 id="reset-modal-title" class="text-lg font-bold text-slate-800">¿Comenzar proceso nuevo?</h2>
+        <button class="modal-close" id="btn-close-reset-modal" aria-label="Cancelar">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="flex gap-3 items-start">
+          <div class="warn-icon" aria-hidden="true">⚠️</div>
+          <p class="text-slate-600 text-sm leading-relaxed">Se eliminarán todas las fases y acciones configuradas. Esta acción no puede deshacerse.<br><br><strong>Tip:</strong> Usa "Guardar" antes si quieres conservar los datos actuales.</p>
+        </div>
+      </div>
+      <div class="modal-footer flex gap-3">
+        <button id="btn-cancel-reset" class="btn btn-ghost" style="flex:1">Cancelar</button>
+        <button id="btn-confirm-reset" class="btn btn-danger" style="flex:1">Sí, resetear</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ===========================
+       SCRIPTS — load order matters
+  ============================ -->
+  <script src="js/app.js"></script>
+
+</body>
+</html>
